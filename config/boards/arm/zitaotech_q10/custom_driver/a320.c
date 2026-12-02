@@ -55,9 +55,23 @@ static const struct device *motion_gpio_dev;
  * State flags
  * ========================= */
 
+/*
+ * キー位置（keymap の並び順）で判定する。トラックパッドはキーマトリクスとは
+ * 別の回路なので、ダイオードのないこの基板でもキーを押したままパッドを操作できる。
+ * どのレイヤーにいても、物理的にそのキーを押している間だけ有効になる。
+ */
+#define PRECISION_POSITION 37  // 押している間はカーソル速度を半分にする（Zの下）
+#define SCROLL_POSITION 0      // 押している間はパッドでスクロールする（左ショルダー）
+#define SCROLL_DIVISOR 16      // パッドの移動量 ÷ この値 = スクロール量
+
 static bool touched = false;
-static bool ctrl_pressed = false;
+static bool ctrl_pressed = false; // PRECISION_POSITION を押しているか
 static bool shift_pressed = false;
+static bool scroll_pressed = false;
+
+/* 割り切れずに捨てていた端数を持ち越し、ゆっくり動かしてもスクロールするようにする */
+static int16_t scroll_acc_x = 0;
+static int16_t scroll_acc_y = 0;
 
 static bool arrow_pressed = false;
 static int64_t last_arrow_time = 0;
@@ -108,8 +122,14 @@ static int key_listener_cb(const zmk_event_t *eh) {
     if (!ev)
         return 0;
 
-    if (ev->position == 37) {
+    if (ev->position == PRECISION_POSITION) {
         ctrl_pressed = ev->state;
+    }
+
+    if (ev->position == SCROLL_POSITION) {
+        scroll_pressed = ev->state;
+        scroll_acc_x = 0;
+        scroll_acc_y = 0;
     }
 
     /*  if (ev->position == 27) {
@@ -174,6 +194,29 @@ static int a320_read_motion_37(const struct device *dev, int16_t *dx, int16_t *d
 }
 
 /* =========================
+ * Scroll (左ショルダー押下中)
+ * ========================= */
+
+static void a320_report_scroll(const struct device *dev, int16_t dx, int16_t dy) {
+    /* 縦の向きは既存の Caps Lock スクロール（-dy）に合わせる */
+    scroll_acc_x += dx;
+    scroll_acc_y += -dy;
+
+    int16_t sx = scroll_acc_x / SCROLL_DIVISOR;
+    int16_t sy = scroll_acc_y / SCROLL_DIVISOR;
+
+    scroll_acc_x -= sx * SCROLL_DIVISOR;
+    scroll_acc_y -= sy * SCROLL_DIVISOR;
+
+    if (sx) {
+        input_report_rel(dev, INPUT_REL_HWHEEL, sx, sy == 0, K_FOREVER);
+    }
+    if (sy) {
+        input_report_rel(dev, INPUT_REL_WHEEL, sy, true, K_FOREVER);
+    }
+}
+
+/* =========================
  * Poll work
  * ========================= */
 
@@ -190,6 +233,11 @@ static void a320_poll_work_handler(struct k_work *work) {
         if (data->read_motion(data->dev, &dx, &dy) == 0 && (dx || dy)) {
 
             bool capslock = current_indicators & HID_INDICATORS_CAPS_LOCK;
+
+            if (scroll_pressed) {
+                a320_report_scroll(data->dev, dx, dy);
+                goto reschedule;
+            }
 
             if (ctrl_pressed) {
                 dx /= 2;

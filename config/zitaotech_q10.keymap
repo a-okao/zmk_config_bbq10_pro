@@ -112,7 +112,7 @@
 //        |         aA     |         0           |           SPACE              |         SYM         |        aA          |       
 //        -----------------------------------------------------------------------------------------------------------------
 
-                 &mkp LCLK                                                                                          &mkp RCLK
+                 &none /* 押下中はパッドでスクロール(a320.c) */                                                      &mkp RCLK
     &sk LGUI                &mkp LCLK                           &mkp LCLK                          &mkp RCLK                         &kp TAB
     &kp Q              &kp W      &kp E       &kp R     &kp T         &kp Y             &kp U            &kp I            &kp O            &kp P
     &kp A              &kp S      &kp D       &kp F     &kp G         &kp H             &kp J            &kp K            &kp L            &kp BSPC

@@ -186,7 +186,8 @@ def render(layers, layout, behaviors):
         "<title>BBQ10 Pro キーマップ</title><style>" + CSS + "</style>",
         "<h1>BBQ10 Pro キーマップ</h1>",
         "<p class='note'>config/zitaotech_q10.keymap から自動生成。同時押し不可のため、修飾キーは「押して離してから次のキー」。"
-        "iPhone 上書き層の空欄は DEFAULT と同じ。</p>",
+        "iPhone 上書き層の空欄は DEFAULT と同じ。"
+        "左ショルダーを押している間はパッドがスクロール、Zの下のキーを押している間はカーソルが低速になる（どのレイヤーでも）。</p>",
         "<div class='legend'><span style='background:#fff4d6'>修飾（スティッキー）</span>"
         "<span style='background:#e3f4e6'>マウス</span><span style='background:#e8e3f7'>レイヤー</span>"
         "<span style='background:#fde8e8'>タップダンス等</span><span style='background:#f1f1f1'>システム</span></div>",
