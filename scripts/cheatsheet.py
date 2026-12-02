@@ -2,7 +2,7 @@
 """keymap からチートシート(HTML)を生成する。
 
 使い方:  python3 scripts/cheatsheet.py
-出力:    cheatsheet/keymap.html（git管理外）
+出力:    keymap-cheatsheet.html（git管理外）
 
 標準ライブラリのみで動く。出力は生成先のパス1行だけにしている
 （AIエージェントのコンテキストを圧迫しないため）。
@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KEYMAP = ROOT / "config" / "zitaotech_q10.keymap"
 LAYOUT = ROOT / "config" / "boards" / "arm" / "zitaotech_q10" / "zitaotech_q10-layouts.dtsi"
-OUT = ROOT / "cheatsheet" / "keymap.html"
+OUT = ROOT / "keymap-cheatsheet.html"
 
 # 物理キーの呼び名（keymap の並び順）。上部の4キーは手元の刻印に合わせて ○△×□ と呼ぶ。
 PHYSICAL_NAMES = {0: "肩L", 1: "肩R", 2: "○", 3: "△", 4: "パッド", 5: "×", 6: "□"}

@@ -19,5 +19,5 @@
 
 ## チートシート
 ```
-python3 scripts/cheatsheet.py   # → cheatsheet/keymap.html
+python3 scripts/cheatsheet.py   # → keymap-cheatsheet.html
 ```

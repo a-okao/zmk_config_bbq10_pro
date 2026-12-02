@@ -23,7 +23,7 @@
 
 ## ビルド・リポジトリ
 - ZMK **v0.3.0**（`config/west.yml`）。ビルドは GitHub Actions（`.github/workflows/main.yml` → zmk の build-user-config）。対象は `build.yaml`（本体と settings_reset）。
-- origin は `a-okao/zmk_config_bbq10_pro`（`ZitaoTech/zmk_config_bbq10_pro` のフォーク）。フォークのため、Actions はリポジトリの Actions タブで手動で有効化しないと動かない（2026-12-03 時点で未有効化）。
+- origin は `a-okao/zmk_config_bbq10_pro`（`ZitaoTech/zmk_config_bbq10_pro` のフォーク）。フォークのため、Actions はリポジトリの Actions タブで手動で有効化しないと動かない（2026-12-03 に有効化済み。`gh workflow run main.yml --ref <branch>` で手動実行もできる）。
 - ローカルに Zephyr/west/docker はない。C のコードについてエディタが出す include エラーは無視してよい。ビルドの確認は CI で行う。
 - **実際に使われる keymap は `config/zitaotech_q10.keymap`**。`config/boards/arm/zitaotech_q10/zitaotech_q10.keymap` は上流のデフォルトで、編集対象ではない。
 - `config/zitaotech_q10.keymap` の改行コードは **CRLF**。編集するときは CRLF を保つこと。
@@ -69,9 +69,9 @@ DEFAULT（Mac 用。iPhone 層が未設定の間は iPhone でも同じ）:
 ## 未決定・次にやること
 - **iPhone 層（プロファイル0）の上部キー**。ユーザーの要望: iPhone ではカーソル移動を中心にし、Cmd/Option 系は割り当てない。過去に提示した案（未承認）: ○ ←、△ →、× ↑、□ ↓、肩L 行頭（`LG(LEFT)`）、肩R 行末（`LG(RIGHT)`）、トラックパッドはクリックのまま。
 - Mac 側の肩キー（今は左右クリックで、△/× と重複している）。
-- ブランチ `feature/profile-keymap` は CI での確認待ちで、main には未マージ。
+- ブランチ `feature/profile-keymap` は CI のビルドに成功済み（2026-12-03、run 46934562547）。実機での動作確認と main へのマージはまだ。
 
 ## キーマップのチートシート
-- `python3 scripts/cheatsheet.py` を実行すると `cheatsheet/keymap.html` を生成する（git 管理外。出力はパス1行だけ）。
+- `python3 scripts/cheatsheet.py` を実行すると `keymap-cheatsheet.html` を生成する（git 管理外。出力はパス1行だけ）。
 - `.claude/settings.json` の PostToolUse hook により、Edit/Write で `.keymap` を変更すると自動で再生成される。**Bash（sed や python）で keymap を書き換えた場合は hook が動かないので、手動で実行すること。**
 - 新しい behavior やキーコードを使ってチートシートの表示が分かりにくくなったら、`scripts/cheatsheet.py` の `KEY_LABELS` と `describe()` を更新する。生成された HTML 全体を読み込む必要はない。
