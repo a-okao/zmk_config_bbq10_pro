@@ -1,0 +1,5 @@
+description: Adjust trackpad cursor and scroll speed (custom_driver/trackpad_config.c)
+
+compatible: "zmk,behavior-trackpad-config"
+
+include: one_param.yaml

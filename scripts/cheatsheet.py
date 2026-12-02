@@ -25,7 +25,7 @@ LAYER_TITLES = {
     "default_layer": "DEFAULT（Mac / 共通）",
     "sym_layer": "SYM（記号・数字）",
     "upper_layer": "UPPER（矢印・BT・設定）",
-    "media_layer": "MEDIA",
+    "media_layer": "MEDIA（設定。SYM の Lの下を2回押し）",
     "iphone_layer": "iPhone 上書き（BLEプロファイル0・DEFAULT中のみ自動で有効）",
 }
 
@@ -40,7 +40,7 @@ KEY_LABELS = {
     "RPAR": ")", "LBRC": "{", "RBRC": "}", "LT": "<", "GT": ">", "PIPE": "|",
     "BSLH": "\\", "AMPS": "&", "CARET": "^", "DLLR": "$", "KP_EQUAL": "=",
     "C_VOL_UP": "Vol+", "C_VOL_DN": "Vol−", "C_MUTE": "Mute", "C_AC_SEARCH": "検索",
-    "PSCRN": "PrtSc", "K_BACK": "Back",
+    "PSCRN": "PrtSc", "K_BACK": "Back", "LANG1": "かな", "LANG2": "英数",
     "LCLK": "左クリック", "RCLK": "右クリック", "MCLK": "中クリック",
     "SCRL_UP": "スクロール↑", "SCRL_DOWN": "スクロール↓",
 }
@@ -103,6 +103,12 @@ def describe(binding, behaviors):
         return args[0].replace("OUT_", "出力 "), "system"
     if name in ("bl", "rgb_ug", "ext_power"):
         return " ".join(args).replace("_", " "), "system"
+    if name == "tpc":
+        return {
+            "TPC_CURSOR_DEC": "カーソル遅く", "TPC_CURSOR_INC": "カーソル速く",
+            "TPC_SCROLL_DEC": "スクロール遅く", "TPC_SCROLL_INC": "スクロール速く",
+            "TPC_RESET": "速さを初期値に",
+        }.get(args[0], args[0]), "system"
     if name in ("sys_reset", "bootloader"):
         return {"sys_reset": "リセット", "bootloader": "ブートローダ"}[name], "system"
     if name in behaviors:

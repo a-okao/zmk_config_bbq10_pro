@@ -23,6 +23,13 @@
 #define MEDIA 3
 #define IPHONE 4 // profile_layer.c の PROFILE_LAYER_LAYER と揃える
 
+// &tpc（トラックパッドの速さ調整）の引数。custom_driver/trackpad_config.h と値を揃える
+#define TPC_CURSOR_DEC 0
+#define TPC_CURSOR_INC 1
+#define TPC_SCROLL_DEC 2
+#define TPC_SCROLL_INC 3
+#define TPC_RESET 4
+
 #define SL_TO(layer) &sl_to layer layer //tap -> sticky layer, double tap -> to layer
 
 &sl {
@@ -36,6 +43,13 @@
 
 
 / {
+    behaviors {
+        // カーソル速度・スクロール速度をキーで変え、キーボード内に保存する（custom_driver/trackpad_config.c）
+        tpc: trackpad_config {
+            compatible = "zmk,behavior-trackpad-config";
+            #binding-cells = <1>;
+        };
+    };
     behaviors {
         td0: tap_dance_0 {
             compatible = "zmk,behavior-tap-dance";
@@ -143,20 +157,21 @@
             bindings = <
                  &msc SCRL_UP                                                                                       &msc SCRL_DOWN
     &bt BT_SEL 0            &bt BT_SEL 1                             &td0                           &bt BT_SEL 2                     &bt BT_SEL 3
-    &kp CLCK     &kp UP     &none       &sys_reset      &ext_power EP_TOG   &none            &kp LT           &kp GT           &kp PIPE         &kp KP_EQUAL
-    &kp LEFT     &kp DOWN   &kp RIGHT   &kp CARET       &kp BSLH            &kp LEFT         &kp DOWN         &kp UP           &kp RIGHT        &kp BSPC
+    &none        &kp LANG2  &kp LANG1   &sys_reset      &ext_power EP_TOG   &none            &kp LT           &kp GT           &kp PIPE         &kp KP_EQUAL
+    &none        &none      &none       &kp CARET       &kp BSLH            &kp LEFT         &kp DOWN         &kp UP           &kp RIGHT        &kp BSPC
     &sk LSHFT    &kp AMPS   &none       &rgb_ug RGB_BRD &bl BL_DEC          &rgb_ug RGB_TOG  &bl BL_INC       &rgb_ug RGB_BRI  &td_boot_out     &kp ENTER
     &sk LALT                &sk LCTRL                                       &kp  SPACE                        &to SYM                           &to DEFAULT
             >;
         };
 
+        // 設定用（SYM の Lの下を2回押しで入る）。A/S=カーソル 遅く/速く、D/F=スクロール 遅く/速く、G=両方を初期値に戻す
         media_layer {
 
             bindings = <
                  &none                                                                                        &none
     &none                  &none                               &none                         &none                            &none
     &none        &none     &none       &none      &none        &none         &none           &none           &none            &none
-    &none        &none     &none       &none      &none        &none         &none           &none           &none            &none
+    &tpc TPC_CURSOR_DEC &tpc TPC_CURSOR_INC &tpc TPC_SCROLL_DEC &tpc TPC_SCROLL_INC &tpc TPC_RESET &none &none   &none           &none            &none
     &none        &none     &none       &none      &none        &none         &none           &none           &to DEFAULT      &none
     &none                  &none                               &none                         &to DEFAULT                      &to DEFAULT
             >;

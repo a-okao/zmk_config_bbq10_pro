@@ -22,6 +22,7 @@
 #include <zmk/events/hid_indicators_changed.h>
 
 #include "trackpad_led.h"
+#include "trackpad_config.h"
 
 LOG_MODULE_REGISTER(a320, CONFIG_A320_LOG_LEVEL);
 
@@ -70,8 +71,11 @@ static bool shift_pressed = false;
 static bool scroll_pressed = false;
 
 /* 割り切れずに捨てていた端数を持ち越し、ゆっくり動かしてもスクロールするようにする */
-static int16_t scroll_acc_x = 0;
-static int16_t scroll_acc_y = 0;
+/* 単位は「移動量 × 倍率(%)」 */
+static int32_t scroll_acc_x = 0;
+static int32_t scroll_acc_y = 0;
+static int32_t cursor_acc_x = 0;
+static int32_t cursor_acc_y = 0;
 
 static bool arrow_pressed = false;
 static int64_t last_arrow_time = 0;
@@ -199,14 +203,18 @@ static int a320_read_motion_37(const struct device *dev, int16_t *dx, int16_t *d
 
 static void a320_report_scroll(const struct device *dev, int16_t dx, int16_t dy) {
     /* 縦の向きは既存の Caps Lock スクロール（-dy）に合わせる */
-    scroll_acc_x += dx;
-    scroll_acc_y += -dy;
+    /* 速さは &tpc で変えられる（trackpad_config.c）。100% のとき 移動量 ÷ SCROLL_DIVISOR */
+    const int32_t unit = SCROLL_DIVISOR * 100;
+    int32_t pct = tpc_scroll_pct();
 
-    int16_t sx = scroll_acc_x / SCROLL_DIVISOR;
-    int16_t sy = scroll_acc_y / SCROLL_DIVISOR;
+    scroll_acc_x += dx * pct;
+    scroll_acc_y += -dy * pct;
 
-    scroll_acc_x -= sx * SCROLL_DIVISOR;
-    scroll_acc_y -= sy * SCROLL_DIVISOR;
+    int16_t sx = scroll_acc_x / unit;
+    int16_t sy = scroll_acc_y / unit;
+
+    scroll_acc_x -= sx * unit;
+    scroll_acc_y -= sy * unit;
 
     if (sx) {
         input_report_rel(dev, INPUT_REL_HWHEEL, sx, sy == 0, K_FOREVER);
@@ -275,23 +283,34 @@ static void a320_poll_work_handler(struct k_work *work) {
             /* ===== Normal mouse mode ===== */
 
             if (!capslock) {
-                uint8_t brt = indicator_tp_get_last_valid_brightness();
-                float factor = 0.4f + 0.01f * brt;
+                /*
+                 * 以前はバックライトの明るさで速さが変わっていたが、&tpc で独立して変えられるようにした。
+                 * 端数は次回に持ち越し、遅い設定でもゆっくり動かしたときにカーソルが止まらないようにする。
+                 */
+                int32_t pct = tpc_cursor_pct();
 
-                dx = dx * 3 / 2 * factor;
-                dy = dy * 3 / 2 * factor;
+                cursor_acc_x += dx * pct;
+                cursor_acc_y += dy * pct;
+                dx = cursor_acc_x / 100;
+                dy = cursor_acc_y / 100;
+                cursor_acc_x -= dx * 100;
+                cursor_acc_y -= dy * 100;
             }
 
             if (capslock) {
                 input_report_rel(data->dev, INPUT_REL_WHEEL, -dy / 16, true, K_FOREVER);
             } else {
-                input_report_rel(data->dev, INPUT_REL_X, dx, false, K_FOREVER);
-                input_report_rel(data->dev, INPUT_REL_Y, dy, true, K_FOREVER);
+                if (dx || dy) { /* 端数だけ溜まった回は送らない */
+                    input_report_rel(data->dev, INPUT_REL_X, dx, false, K_FOREVER);
+                    input_report_rel(data->dev, INPUT_REL_Y, dy, true, K_FOREVER);
+                }
                 touched = true;
             }
         }
     } else {
         touched = false;
+        cursor_acc_x = 0;
+        cursor_acc_y = 0;
     }
 
 reschedule:
