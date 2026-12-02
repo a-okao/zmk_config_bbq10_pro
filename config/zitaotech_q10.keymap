@@ -21,6 +21,7 @@
 #define SYM 1
 #define UPPER 2
 #define MEDIA 3
+#define IPHONE 4 // profile_layer.c の PROFILE_LAYER_LAYER と揃える
 
 #define SL_TO(layer) &sl_to layer layer //tap -> sticky layer, double tap -> to layer
 
@@ -104,7 +105,7 @@
             bindings = <
 //         --------------------------------------------------------------------------------------------------------------------------         
 //         |    Shoulder Key1    |                                                                             |    Shoulder Key2    |     
-// |         Call key      |      Blackberry Key        |    Trackpad    |             Back Key                |             Endcall Key          |
+// |         Call key (○)  |      Blackberry Key (△)    |    Trackpad    |             Back Key (×)            |             Endcall Key (□)      |
 // |     Q      |     W    |     E    |     R    |      T      |       Y        |       U        |        I        |       O      |      P        |     
 // |     A      |     S    |     D    |     F    |      G      |       H        |       J        |        K        |       L      |      ←        |  
 // |     alt    |     Z    |     X    |     C    |      V      |       B        |       N        |        M        |       $      |    Enter      |   
@@ -112,11 +113,11 @@
 //        -----------------------------------------------------------------------------------------------------------------
 
                  &mkp LCLK                                                                                          &mkp RCLK
-    &kp CLCK                &kp LGUI                            &mkp LCLK                          &mt ESC K_BACK                    &kp TAB
+    &sk LGUI                &mkp LCLK                           &mkp LCLK                          &mkp RCLK                         &kp TAB
     &kp Q              &kp W      &kp E       &kp R     &kp T         &kp Y             &kp U            &kp I            &kp O            &kp P
     &kp A              &kp S      &kp D       &kp F     &kp G         &kp H             &kp J            &kp K            &kp L            &kp BSPC
     &sk LSHFT          &kp Z      &kp X       &kp C     &kp V         &kp B             &kp N            &kp M            &mt DLLR SEMI    &kp ENTER
-    &sk_kp LCTRL  LCTRL     &kp LALT                                  &kp SPACE                          &to SYM                           &to UPPER 
+    &sk_kp LCTRL  LCTRL     &sk LALT                                  &kp SPACE                          &to SYM                           &to UPPER 
             >;
         };
 
@@ -124,7 +125,7 @@
 
             bindings = <        
                  &kp C_VOL_UP                                                                                       &kp C_VOL_DN
-    &kp PSCRN               &kp C_AC_SEARCH                     &mkp LCLK                          &kp F5                            &kp F12 
+    &kp ESC                 &kp C_AC_SEARCH                     &mkp LCLK                          &kp F5                            &kp F12 
     &kp HASH     &kp N1     &kp N2      &kp N3    &mt LBKT LPAR &mt RBKT RPAR     &kp UNDER        &kp MINUS        &kp PLUS         &kp AT
     &kp STAR     &kp N4     &kp N5      &kp N6    &kp SLASH     &kp COLON         &kp SEMI         &kp APOS         &kp DQT          &kp DEL
     &kp LSHFT    &kp N7     &kp N8      &kp N9    &kp QMARK     &kp EXCL          &kp COMMA        &kp DOT          &tdc_to_MEDIA    &kp ENTER
@@ -137,7 +138,7 @@
             bindings = <
                  &msc SCRL_UP                                                                                       &msc SCRL_DOWN
     &bt BT_SEL 0            &bt BT_SEL 1                             &td0                           &bt BT_SEL 2                     &bt BT_SEL 3
-    &none        &kp UP     &none       &sys_reset      &ext_power EP_TOG   &none            &kp LT           &kp GT           &kp PIPE         &kp KP_EQUAL
+    &kp CLCK     &kp UP     &none       &sys_reset      &ext_power EP_TOG   &none            &kp LT           &kp GT           &kp PIPE         &kp KP_EQUAL
     &kp LEFT     &kp DOWN   &kp RIGHT   &none           &kp BSLH            &kp AMPS         &kp LBRC         &kp RBRC         &kp CARET        &kp BSPC
     &kp LSHFT    &none      &none       &rgb_ug RGB_BRD &bl BL_DEC          &rgb_ug RGB_TOG  &bl BL_INC       &rgb_ug RGB_BRI  &td_boot_out     &kp ENTER
     &kp LCTRL               &kp LALT                                        &kp  SPACE                        &to SYM                           &to DEFAULT
@@ -153,6 +154,21 @@
     &none        &none     &none       &none      &none        &none         &none           &none           &none            &none
     &none        &none     &none       &none      &none        &none         &none           &none           &to DEFAULT      &none
     &none                  &none                               &none                         &to DEFAULT                      &to DEFAULT
+            >;
+        };
+
+        // iPhone（BLEプロファイル0）接続中、DEFAULTにいる間だけ自動で重なる層。
+        // profile_layer.c が有効・無効を切り替える。&trans のキーは DEFAULT（Mac用）と同じになる。
+        // iPhone用の割り当ては上部7キー（肩2つ・○・△・トラックパッド・×・□）を書き換える。
+        iphone_layer {
+
+            bindings = <
+                 &trans                                                                                       &trans
+    &trans                 &trans                              &trans                        &trans                           &trans
+    &trans       &trans    &trans      &trans     &trans       &trans        &trans          &trans          &trans           &trans
+    &trans       &trans    &trans      &trans     &trans       &trans        &trans          &trans          &trans           &trans
+    &trans       &trans    &trans      &trans     &trans       &trans        &trans          &trans          &trans           &trans
+    &trans                 &trans                              &trans                        &trans                           &trans
             >;
         };
     };
