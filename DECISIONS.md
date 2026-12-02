@@ -22,6 +22,7 @@
 - Lの下は伸ばし棒（-）。$ は SYM の Lの下にある（2回押しは MEDIA へ）。
 - SYM の Pの下は ⌫（DEFAULT と同じ）。
 - Esc は SYM の ○、Caps Lock は UPPER の Q の位置に移した。
+- UPPER の HJKL は ← ↓ ↑ →。& は UPPER の Z、^ は UPPER の F に移した。
 
 ## iPhone用
 - **未決定。** 決まるまでは Mac と同じ割り当て。
