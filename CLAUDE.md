@@ -13,7 +13,7 @@
   - 0–1: 肩L / 肩R
   - 2–6: ○ / △ / トラックパッド押下 / × / □
   - 7–36: 文字部 3×10（Q行・A行・Z行）
-  - 37–41: 最下段（左から Ctrl / Alt(刻印0) / Space / SYM / UPPER(刻印aA)）
+  - 37–41: 最下段（左から Zの下 / Xの下(刻印0) / Space / SYM / UPPER(刻印aA)）。Aの下は位置27（Z行の左端、刻印alt）
   - 物理座標は `config/boards/arm/zitaotech_q10/zitaotech_q10-layouts.dtsi`。
 - **ダイオードなし＝同時押し不可。** キー設計の制約:
   - 修飾キーはスティッキー（`&sk`）にし、「押して離してから次のキー」で使う。`&sk` は重ねがけ可能（例: Cmd → Shift → Z）。
@@ -59,8 +59,19 @@ DEFAULT（Mac 用。iPhone 層が未設定の間は iPhone でも同じ）:
 | トラックパッド押下 | `&mkp LCLK`（両 OS 共通にする方針） | 同じ |
 | × | `&mkp RCLK`（右クリック） | `&mt ESC K_BACK` |
 | □ | `&kp TAB` | 同じ |
-| 最下段 Alt | `&sk LALT`（Option をスティッキーにした） | `&kp LALT` |
-| 最下段 Ctrl（Zの下） | `&sk_kp LCTRL LCTRL`（タップでスティッキー、長押しで通常） | 同じ |
+
+修飾キー（2026-12-03 決定。ThinkPad のキーボードと並べたときの位置に寄せる。すべて `&sk`）:
+| 位置 | DEFAULT | SYM | UPPER | 変更前（DEFAULT / SYM / UPPER） |
+|---|---|---|---|---|
+| ○(2) | Cmd | — | — | Caps Lock |
+| Aの下(27) | Shift | Shift | Shift | `&sk LSHFT` / `&kp LSHFT` / `&kp LSHFT` |
+| Zの下(37) | Option | Option | Option | `&sk_kp LCTRL LCTRL` / `&kp LCTRL` / `&kp LCTRL` |
+| Xの下(38) | Control | 数字の0（据え置き） | Control | `&kp LALT` / `&kp N0` / `&kp LALT` |
+- そのため SYM には Control がない。
+- `&sk` の `release-after-ms` は 3000（標準は1000）。押してから次のキーまで3秒待つ。
+- AeroSpace（ウィンドウマネージャ）で Option+数字 を使う。手順は SYM キー → Zの下(Option) → 数字。修飾キー付きで数字を送るために、SYM の Zの下を Option にしている。
+- Windows と Mac の修飾キーの対応は説明済み（LGUI=Cmd/Win、LALT=Option/Alt、LCTRL=Control/Ctrl）。
+- `sk_kp`（タップでスティッキー、長押しで通常）は使わなくなったが、定義は keymap に残している。
 
 押せなくなったキーの移動先:
 - Esc → SYM の ○（元の PrintScreen を置き換えた）
@@ -70,13 +81,12 @@ DEFAULT（Mac 用。iPhone 層が未設定の間は iPhone でも同じ）:
 ## トラックパッド（`custom_driver/a320.c`）
 - トラックパッドは I2C 接続でキーマトリクスとは別の回路。そのため「キーを押したままパッドを操作する」ことはダイオードなしでもできる（キー同士の同時押しとは違う）。
 - ドライバは keymap のバインディングではなく**キーの物理位置**を見る（`zmk_position_state_changed`）。そのため、どのレイヤーでも有効になる。
-  - `PRECISION_POSITION`(37、Zの下): 押している間はカーソル速度が半分になる（上流の機能）。Ctrl の長押しに意味があるのはこのため。2026-12-03 の回答: Zの下を Shift に変えても、精密モードは位置37のまま（Shift 押下中に低速）。
+  - `PRECISION_POSITION`(37、Zの下): 押している間はカーソル速度が半分になる（上流の機能。元は Ctrl の長押しで使われていた）。ユーザーの希望で位置37のまま。今は Option のキー。
   - `SCROLL_POSITION`(0、左ショルダー): 押している間はパッドで縦横スクロールになる（2026-12-03 に追加）。移動量 ÷ `SCROLL_DIVISOR`(16) をスクロール量にし、端数は持ち越す。縦の向きは Caps Lock スクロールに合わせた。横の向きは実機で未確認。
   - Caps Lock が点いている間は、パッドが縦スクロールになる（上流の機能。端数は持ち越さない）。
 - SYM の肩L（Vol+）と UPPER の肩L（スクロール↑）は据え置き。押している間はスクロールモードにもなる。
 
 ## 未決定・次にやること
-- **修飾キーの再配置（検討中）**。ユーザーの希望: Aの下（位置27、今は Shift）を Alt、Zの下（位置37、今は Ctrl）を Shift にし、どちらもスティッキーにする。SYM と UPPER も同じ並びにする。Ctrl の移動先は未定で、ユーザーは Windows と Mac の修飾キーの対応を整理してから決めたいとのこと。SYM/UPPER の Shift・Ctrl・Alt は今 `&kp`（非スティッキー）。最下段の位置38は DEFAULT では `&sk LALT`、SYM では `&kp N0`（刻印が0のキー）、UPPER では `&kp LALT`。
 - **iPhone 層（プロファイル0）の上部キー**。ユーザーの要望: iPhone ではカーソル移動を中心にし、Cmd/Option 系は割り当てない。過去に提示した案（未承認）: ○ ←、△ →、× ↑、□ ↓、肩L 行頭（`LG(LEFT)`）、肩R 行末（`LG(RIGHT)`）、トラックパッドはクリックのまま。
 - Mac 側の肩キー（今は左右クリックで、△/× と重複している）。
 - ブランチ `feature/profile-keymap` は CI のビルドに成功済み（2026-12-03、run 46934562547）。実機での動作確認と main へのマージはまだ。
