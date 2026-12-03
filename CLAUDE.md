@@ -115,6 +115,11 @@ DEFAULT（Mac 用。iPhone 層が未設定の間は iPhone でも同じ）:
 - **iPhone 層（プロファイル0）の上部キー**。ユーザーの要望: iPhone ではカーソル移動を中心にし、Cmd/Option 系は割り当てない。過去に提示した案（未承認）: ○ ←、△ →、× ↑、□ ↓、肩L 行頭（`LG(LEFT)`）、肩R 行末（`LG(RIGHT)`）、トラックパッドはクリックのまま。
 - ブランチ `feature/profile-keymap` は CI のビルドに成功済み（2026-12-03、run 46934562547）。実機での動作確認と main へのマージはまだ。
 
+## ファームウェアの自動書き込み
+- `python3 scripts/flash.py`: push 済みの HEAD について、CI の完了待ち → ダウンロード → 書き込み → 再接続の確認まで行う。**ファームウェアに関わる変更を push したら、続けてこれを実行する**（ユーザーの承認済み。2026-12-03）。CI の起動も中で行うので、`gh workflow run` を別に実行しない。数分かかるのでバックグラウンドで実行する。
+- USB 接続中だけ使える。シリアルポートを 1200 baud にすると、`custom_driver/usb_bootloader.c` が書き込みモードで再起動する。この機能が入っていないファームウェアからは、手動で UPPER の Lの下を1回押す必要がある（スクリプトが30分待つ）。
+- 同じ Mac に別のマイコン（MicroPython）もつながっているので、ポートは USB 製品名で、ドライブは INFO_UF2.TXT の中身で特定する。`settings_reset` 用の UF2 はペアリングが消えるので書き込まない。
+
 ## キーマップのチートシート
 - `python3 scripts/cheatsheet.py` を実行すると `keymap-cheatsheet.html` を生成する（git 管理外。出力はパス1行だけ）。
 - `.claude/settings.json` の PostToolUse hook により、Edit/Write で `.keymap` を変更すると自動で再生成される。**Bash（sed や python）で keymap を書き換えた場合は hook が動かないので、手動で実行すること。**

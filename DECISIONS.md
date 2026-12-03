@@ -41,3 +41,8 @@
 ```
 python3 scripts/cheatsheet.py   # → keymap-cheatsheet.html
 ```
+
+## ファームウェアの書き込み（USB接続中のみ）
+```
+python3 scripts/flash.py   # push したあとに実行
+```
