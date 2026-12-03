@@ -187,7 +187,7 @@ static void tpc_show(uint8_t what) {
 
 static int tpc_binding_pressed(struct zmk_behavior_binding *binding,
                                struct zmk_behavior_binding_event event) {
-    uint8_t show;
+    uint8_t show = 0; /* 点灯/消灯は見れば分かるので、文字を入力しない */
 
     switch (binding->param1) {
     case TPC_CURSOR_DEC:
@@ -221,7 +221,6 @@ static int tpc_binding_pressed(struct zmk_behavior_binding *binding,
         break;
     case TPC_KB_TOG:
         zmk_rgb_underglow_toggle();
-        show = SHOW_KB;
         break;
     case TPC_PAD_DEC:
         zmk_backlight_set_brt(MAX(zmk_backlight_calc_brt(-1), PAD_LED_MIN));
@@ -234,7 +233,6 @@ static int tpc_binding_pressed(struct zmk_behavior_binding *binding,
     case TPC_PAD_TOG:
         pad_led_on = !pad_led_on;
         indicator_tp_refresh();
-        show = SHOW_PAD;
         break;
     default:
         return -ENOTSUP;
@@ -242,7 +240,9 @@ static int tpc_binding_pressed(struct zmk_behavior_binding *binding,
 
     LOG_DBG("trackpad cursor %d%% scroll %d%%", cursor_pct, scroll_pct);
     tpc_schedule_save();
-    tpc_show(show);
+    if (show) {
+        tpc_show(show);
+    }
     return ZMK_BEHAVIOR_OPAQUE;
 }
 

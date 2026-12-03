@@ -22,11 +22,11 @@ OUT = ROOT / "keymap-cheatsheet.html"
 PHYSICAL_NAMES = {0: "肩L", 1: "肩R", 2: "○", 3: "△", 4: "パッド", 5: "×", 6: "□"}
 
 LAYER_TITLES = {
-    "default_layer": "DEFAULT（Mac / 共通）",
-    "sym_layer": "SYM（記号・数字）",
-    "upper_layer": "UPPER（矢印・BT・設定）",
-    "media_layer": "MEDIA（設定。SYM の Lの下を2回押し）",
-    "iphone_layer": "iPhone 上書き（BLEプロファイル0・DEFAULT中のみ自動で有効）",
+    "default_layer": "デフォルト（Mac / 共通）",
+    "layer_1": "レイヤー1（記号・数字）",
+    "layer_2": "レイヤー2（矢印・記号・BT・バックライト）",
+    "layer_3": "レイヤー3（設定。レイヤー1で Lの下を2回押し）",
+    "iphone_layer": "iPhone 上書き（BLEプロファイル0・デフォルト中のみ自動で有効）",
 }
 
 KEY_LABELS = {
@@ -45,8 +45,8 @@ KEY_LABELS = {
     "SCRL_UP": "スクロール↑", "SCRL_DOWN": "スクロール↓",
 }
 
-LAYER_DEFINES = {}  # "SYM" -> 1 など（keymap の #define から取得）
-LAYER_NAMES = {}    # 1 -> "SYM"
+LAYER_DEFINES = {}  # "LAYER1" -> 1 など（keymap の #define から取得）
+LAYER_NAMES = {}    # 1 -> "LAYER1"
 
 
 def key(code):
@@ -65,8 +65,10 @@ def key(code):
 
 
 def layer_name(arg):
+    if arg == "DEFAULT":
+        return "デフォルト"
     if arg in LAYER_DEFINES:
-        return arg
+        return arg.replace("LAYER", "レイヤー")
     if arg.isdigit():
         return LAYER_NAMES.get(int(arg), arg)
     return arg
@@ -153,7 +155,7 @@ def parse_behaviors(text):
 def parse_layers(text):
     keymap = re.search(r'compatible\s*=\s*"zmk,keymap";(.*)', text, re.S).group(1)
     layers = []
-    for m in re.finditer(r"(\w+)\s*\{\s*bindings\s*=\s*<(.*?)>\s*;", keymap, re.S):
+    for m in re.finditer(r"(\w+)\s*\{\s*(?:display-name[^;]*;\s*)?bindings\s*=\s*<(.*?)>\s*;", keymap, re.S):
         body = re.sub(r"//[^\n]*", "", m.group(2))
         bindings = ["&" + b.strip() for b in body.split("&") if b.strip()]
         layers.append((m.group(1), bindings))
@@ -195,7 +197,7 @@ def render(layers, layout, behaviors):
         "<title>BBQ10 Pro キーマップ</title><style>" + CSS + "</style>",
         "<h1>BBQ10 Pro キーマップ</h1>",
         "<p class='note'>config/zitaotech_q10.keymap から自動生成。同時押し不可のため、修飾キーは「押して離してから次のキー」。"
-        "iPhone 上書き層の空欄は DEFAULT と同じ。"
+        "iPhone 上書き層の空欄はデフォルトと同じ。"
         "左ショルダーを押している間はパッドがスクロール、Zの下のキーを押している間はカーソルが低速になる（どのレイヤーでも）。</p>",
         "<div class='legend'><span style='background:#fff4d6'>修飾（スティッキー）</span>"
         "<span style='background:#e3f4e6'>マウス</span><span style='background:#e8e3f7'>レイヤー</span>"
@@ -210,7 +212,7 @@ def render(layers, layout, behaviors):
             kw, kh, x, y = layout[i]
             label, kind = describe(b, behaviors)
             if kind == "trans":
-                label = "（DEFAULTと同じ）" if lname == "iphone_layer" else "▽"
+                label = "（デフォルトと同じ）" if lname == "iphone_layer" else "▽"
             cls = f"k {kind}" + (" top" if i in PHYSICAL_NAMES else "")
             name = PHYSICAL_NAMES.get(i, "")
             out.append(

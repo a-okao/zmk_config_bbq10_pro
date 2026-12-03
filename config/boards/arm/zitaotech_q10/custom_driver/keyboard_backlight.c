@@ -29,26 +29,23 @@ static const struct device *const indiled_dev = DEVICE_DT_GET(DT_CHOSEN(zmk_keyb
 #define DT_NUM_CHILD(node_id) (DT_FOREACH_CHILD(node_id, CHILD_COUNT))
 #define INDICATOR_LED_NUM_LEDS (DT_NUM_CHILD(DT_CHOSEN(zmk_keyboard_backlight)))
 
-#define BRT_MAX 90
-#define BRT_BLINK_HIGH 100
-#define BRT_BLINK_LOW 10
-#define BLINK_INTERVAL_MS 500
+/*
+ * レイヤー1〜3にいる間は、2秒ごとにレイヤー番号と同じ回数だけ光らせる。
+ * 2秒見れば、今どのレイヤーにいるか分かるようにするため。
+ */
+#define BLINK_LAYER_MAX 3
+#define BLINK_SLOT_MS 200
+#define BLINK_SLOTS 10 /* 200ms × 10 = 2秒 */
 
-#define CYCLE_BRT_MIN 10
-#define CYCLE_BRT_MAX 100
-#define CYCLE_BRT_STEP 5
-#define CYCLE_INTERVAL_MS 20
+/* バックライトが消灯中でもレイヤーが分かるよう、点滅はこれより暗くしない */
+#define BLINK_BRT_MIN 10
 
 static bool prev_active = false;
 static int prev_layer = -1;
-static bool blink_on = false;
-static bool blink_start_high = true;
-static uint8_t cycle_brightness = CYCLE_BRT_MIN;
-static bool cycle_direction_up = true;
+static int blink_slot = 0;
 
 static struct k_work_delayable polling_work;
 static struct k_work_delayable blink_work;
-static struct k_work_delayable cycle_work;
 
 static void set_led_brightness(uint8_t level) {
     if (!device_is_ready(indiled_dev)) {
@@ -63,107 +60,50 @@ static void set_led_brightness(uint8_t level) {
     }
 }
 
-/* 层1/层3闪烁 */
-static void blink_work_handler(struct k_work *work) {
-    if (prev_layer != 1 && prev_layer != 3) {
-        set_led_brightness(0);
-        return;
+/* 設定されているバックライトの明るさ。消灯中は 0 */
+static uint8_t configured_brightness(void) {
+    bool on = true;
+
+    if (zmk_rgb_underglow_get_state(&on) < 0) {
+        on = true;
     }
-
-    blink_on = !blink_on;
-    set_led_brightness(blink_on ? BRT_BLINK_HIGH : BRT_BLINK_LOW);
-
-    uint32_t interval = (prev_layer == 3) ? (BLINK_INTERVAL_MS / 2) : BLINK_INTERVAL_MS;
-    k_work_reschedule(&blink_work, K_MSEC(interval));
+    return on ? zmk_rgb_underglow_calc_brt(0).b : 0;
 }
 
-/* 层2呼吸 */
-static void cycle_work_handler(struct k_work *work) {
-    if (prev_layer != 2) {
-        set_led_brightness(0);
+static void blink_work_handler(struct k_work *work) {
+    if (prev_layer < 1 || prev_layer > BLINK_LAYER_MAX) {
         return;
     }
 
-    set_led_brightness(cycle_brightness);
+    /* 偶数番目の枠で光る。明るさは毎回読み直し、点滅中の設定変更をすぐ反映する */
+    bool lit = blink_slot % 2 == 0 && blink_slot / 2 < prev_layer;
 
-    if (cycle_direction_up) {
-        cycle_brightness += CYCLE_BRT_STEP;
-        if (cycle_brightness >= CYCLE_BRT_MAX) {
-            cycle_brightness = CYCLE_BRT_MAX;
-            cycle_direction_up = false;
-        }
-    } else {
-        if (cycle_brightness < CYCLE_BRT_STEP) {
-            cycle_brightness = CYCLE_BRT_MIN;
-            cycle_direction_up = true;
-        } else {
-            cycle_brightness -= CYCLE_BRT_STEP;
-        }
-    }
-    k_work_reschedule(&cycle_work, K_MSEC(CYCLE_INTERVAL_MS));
+    set_led_brightness(lit ? MAX(configured_brightness(), BLINK_BRT_MIN) : 0);
+    blink_slot = (blink_slot + 1) % BLINK_SLOTS;
+    k_work_reschedule(&blink_work, K_MSEC(BLINK_SLOT_MS));
 }
 
 static void polling_work_handler(struct k_work *work) {
     bool active = (zmk_activity_get_state() == ZMK_ACTIVITY_ACTIVE);
     int current_layer = zmk_keymap_highest_layer_active();
+
     /* iPhone 用の層は DEFAULT に重なるだけなので、DEFAULT と同じ光り方にする（しないと消灯する） */
     if (current_layer == PROFILE_LAYER_LAYER) {
         current_layer = 0;
     }
-    struct zmk_led_hsb ug = zmk_rgb_underglow_calc_brt(0);
-    uint8_t ug_brt = ug.b;
-    bool rgb_on = true;
-#if IS_ENABLED(CONFIG_ZMK_RGB_UNDERGLOW)
-    if (zmk_rgb_underglow_get_state(&rgb_on) < 0) {
-        rgb_on = true;
-    }
-#endif
 
     if (current_layer != prev_layer || active != prev_active) {
         prev_layer = current_layer;
         prev_active = active;
-
         k_work_cancel_delayable(&blink_work);
-        k_work_cancel_delayable(&cycle_work);
-        blink_on = false;
-        cycle_brightness = CYCLE_BRT_MIN;
-        cycle_direction_up = true;
 
-        switch (current_layer) {
-        case 0:
-            /* 层0：跟随 RGB 和活动状态 */
-            uint8_t brt = (rgb_on && active) ? ug_brt : 0;
-            set_led_brightness(brt);
-            break;
-
-        case 1:
-            /*
-             * 层1：闪烁
-             * RGB 关闭 → 先高亮再低亮
-             * RGB 开启 → 先低亮再高亮
-             */
-            blink_start_high = !rgb_on ? true : false;
-            blink_on = blink_start_high;
-            set_led_brightness(blink_on ? BRT_BLINK_HIGH : BRT_BLINK_LOW);
-            /* 使用半周期，避免首次到第二次闪烁间隔过长 */
-            k_work_reschedule(&blink_work, K_MSEC(BLINK_INTERVAL_MS / 2));
-            break;
-
-        case 2:
-            /* 层2：始终呼吸 */
-            k_work_reschedule(&cycle_work, K_MSEC(100));
-            break;
-
-        case 3:
-            /* 层3：更快的闪烁 */
-            blink_on = false;
-            set_led_brightness(BRT_BLINK_LOW);
-            k_work_reschedule(&blink_work, K_MSEC(BLINK_INTERVAL_MS / 2));
-            break;
-
-        default:
+        if (current_layer == 0) {
+            set_led_brightness(active ? configured_brightness() : 0);
+        } else if (current_layer <= BLINK_LAYER_MAX) {
+            blink_slot = 0;
+            k_work_reschedule(&blink_work, K_NO_WAIT);
+        } else {
             set_led_brightness(0);
-            break;
         }
     }
 
@@ -181,7 +121,6 @@ static int keyboardbacklight_init(void) {
 
     k_work_init_delayable(&polling_work, polling_work_handler);
     k_work_init_delayable(&blink_work, blink_work_handler);
-    k_work_init_delayable(&cycle_work, cycle_work_handler);
 
     k_work_reschedule(&polling_work, K_MSEC(100));
     return 0;

@@ -18,9 +18,9 @@
 #include <dt-bindings/zmk/keys.h>
 
 #define DEFAULT 0
-#define SYM 1
-#define UPPER 2
-#define MEDIA 3
+#define LAYER1 1
+#define LAYER2 2
+#define LAYER3 3
 #define IPHONE 4 // profile_layer.h の PROFILE_LAYER_LAYER と揃える
 
 // &tpc（速さと LED の調整）の引数。KB=キーボードのバックライト、PAD=トラックパッドの LED。custom_driver/trackpad_config.h と値を揃える
@@ -73,19 +73,19 @@
         };
     };
     behaviors {
-        tdc_to_SYM: td_comma_to_layer {
+        tdc_to_LAYER1: td_comma_to_layer {
             compatible = "zmk,behavior-tap-dance";
             #binding-cells = <0>;
             tapping-term-ms = <400>;
-            bindings = <&mt DLLR SEMI>, <&to SYM>;
+            bindings = <&mt DLLR SEMI>, <&to LAYER1>;
         };
     };
     behaviors {
-        tdc_to_MEDIA: td_mute_to_layer {
+        tdc_to_LAYER3: td_mute_to_layer {
             compatible = "zmk,behavior-tap-dance";
             #binding-cells = <0>;
             tapping-term-ms = <400>;
-            bindings = <&kp DLLR>, <&to MEDIA>; // SYMのLの下: 単押しで$、2回押しでMEDIAへ
+            bindings = <&kp DLLR>, <&to LAYER3>; // LAYER1のLの下: 単押しで$、2回押しでLAYER3へ
         };
     };
     behaviors {
@@ -126,6 +126,7 @@
         compatible = "zmk,keymap";
 
         default_layer {
+            display-name = "Default";
 
             bindings = <
 //         --------------------------------------------------------------------------------------------------------------------------         
@@ -142,44 +143,47 @@
     &kp Q              &kp W      &kp E       &kp R     &kp T         &kp Y             &kp U            &kp I            &kp O            &kp P
     &kp A              &kp S      &kp D       &kp F     &kp G         &kp H             &kp J            &kp K            &kp L            &kp BSPC
     &sk LSHFT          &kp Z      &kp X       &kp C     &kp V         &kp B             &kp N            &kp M            &kp MINUS        &kp ENTER
-    &sk LALT                &sk LCTRL                                 &kp SPACE                          &to SYM                           &to UPPER 
+    &sk LALT                &sk LCTRL                                 &kp SPACE                          &to LAYER1                           &to LAYER2 
             >;
         };
 
-        sym_layer {
+        layer_1 {
+            display-name = "Layer 1";
 
             bindings = <        
                  &kp C_VOL_DN                                                                                       &kp C_VOL_UP
     &kp ESC                 &kp C_AC_SEARCH                     &mkp LCLK                          &kp F5                            &kp F12 
     &kp HASH     &kp N1     &kp N2      &kp N3    &mt LBKT LPAR &mt RBKT RPAR     &kp UNDER        &kp MINUS        &kp PLUS         &kp AT
     &kp STAR     &kp N4     &kp N5      &kp N6    &kp SLASH     &kp COLON         &kp SEMI         &kp APOS         &kp DQT          &kp BSPC
-    &sk LSHFT    &kp N7     &kp N8      &kp N9    &kp QMARK     &kp EXCL          &kp COMMA        &kp DOT          &tdc_to_MEDIA    &kp ENTER
-    &sk LALT                &kp N0                              &kp SPACE                          &to DEFAULT                       &to UPPER
+    &sk LSHFT    &kp N7     &kp N8      &kp N9    &kp QMARK     &kp EXCL          &kp COMMA        &kp DOT          &tdc_to_LAYER3    &kp ENTER
+    &sk LALT                &kp N0                              &kp SPACE                          &to DEFAULT                       &to LAYER2
             >;
         };
 
-        upper_layer {
+        layer_2 {
+            display-name = "Layer 2";
 
             bindings = <
                  &msc SCRL_UP                                                                                       &msc SCRL_DOWN
     &bt BT_SEL 0            &bt BT_SEL 1                             &td0                           &bt BT_SEL 2                     &bt BT_SEL 3
     &kp GRAVE    &kp LANG2  &kp LANG1   &sys_reset      &ext_power EP_TOG   &none            &none            &none            &kp PIPE         &kp KP_EQUAL
-    &none        &none      &none       &kp CARET       &kp BSLH            &kp LEFT         &kp DOWN         &kp UP           &kp RIGHT        &kp BSPC
+    &tpc TPC_KB_DEC &tpc TPC_KB_TOG &tpc TPC_KB_INC &kp CARET       &kp BSLH            &kp LEFT         &kp DOWN         &kp UP           &kp RIGHT        &kp BSPC
     &sk LSHFT    &kp AMPS   &none       &none           &kp LBRC            &kp RBRC         &kp LT           &kp GT           &td_boot_out     &kp ENTER
-    &sk LALT                &sk LCTRL                                       &kp  SPACE                        &to SYM                           &to DEFAULT
+    &sk LALT                &sk LCTRL                                       &kp  SPACE                        &to LAYER1                           &to DEFAULT
             >;
         };
 
-        // 設定用（SYM の Lの下を2回押しで入る）。A/S=カーソル 遅く/速く、D/F=スクロール 遅く/速く、G=両方を初期値に戻す
-        // その下の段: Aの下/Z/X=キーボードのバックライト 暗く/点灯・消灯/明るく、C/V/B=トラックパッドの LED（同じ順）
-        media_layer {
+        // 設定用（LAYER1 の Lの下を2回押しで入る）。A/S=カーソル 遅く/速く、D/F=スクロール 遅く/速く、G=両方を初期値に戻す
+        // その下の段: Aの下/Z/X=トラックパッドの LED 暗く/点灯・消灯/明るく
+        layer_3 {
+            display-name = "Layer 3";
 
             bindings = <
                  &none                                                                                        &none
     &none                  &none                               &none                         &none                            &none
     &none        &none     &none       &none      &none        &none         &none           &none           &none            &none
     &tpc TPC_CURSOR_DEC &tpc TPC_CURSOR_INC &tpc TPC_SCROLL_DEC &tpc TPC_SCROLL_INC &tpc TPC_RESET &none &none   &none           &none            &none
-    &tpc TPC_KB_DEC &tpc TPC_KB_TOG &tpc TPC_KB_INC &tpc TPC_PAD_DEC &tpc TPC_PAD_TOG &tpc TPC_PAD_INC &none &none &to DEFAULT      &none
+    &tpc TPC_PAD_DEC &tpc TPC_PAD_TOG &tpc TPC_PAD_INC &none &none &none &none &none &to DEFAULT      &none
     &none                  &none                               &none                         &to DEFAULT                      &to DEFAULT
             >;
         };
@@ -188,6 +192,7 @@
         // profile_layer.c が有効・無効を切り替える。&trans のキーは DEFAULT（Mac用）と同じになる。
         // iPhone用の割り当ては上部7キー（肩2つ・○・△・トラックパッド・×・□）を書き換える。
         iphone_layer {
+            display-name = "iPhone";
 
             bindings = <
                  &trans                                                                                       &trans

@@ -5,7 +5,7 @@
  * PROFILE_LAYER_BLE_PROFILE に接続中で、かつベース（DEFAULT）レイヤーにいる間だけ、
  * keymap の iphone_layer（上部キー以外は &trans）を重ねて有効にする。
  *
- * ベースにいるかどうかも条件に含めるのは、&to SYM などで別レイヤーへ移ると
+ * ベースにいるかどうかも条件に含めるのは、&to LAYER1 などで別レイヤーへ移ると
  * ZMK が他のレイヤーをすべて無効にするため。条件を毎回評価し直すことで、
  * &to DEFAULT で戻ったときや起動直後にも iPhone 用の割り当てに戻る。
  * keymap 側の &to DEFAULT を専用の behavior に置き換えずに済む。

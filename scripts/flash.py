@@ -98,6 +98,7 @@ def bootloader_volume():
 def enter_bootloader():
     volume = bootloader_volume()
     if volume:
+        say("すでに書き込みモードになっています")
         return volume
     port = serial_port()
     if port:
@@ -114,8 +115,9 @@ def enter_bootloader():
             pass  # 再起動でポートが消えるとエラーになる
         volume = wait_for(bootloader_volume, 15)
         if volume:
+            say("自動で書き込みモードに切り替えました")
             return volume
-    say("自動で書き込みモードに入れませんでした。UPPER で Lの下を1回押してください（30分待ちます）")
+    say("自動で書き込みモードに入れませんでした。レイヤー2で Lの下を1回押してください（30分待ちます）")
     volume = wait_for(bootloader_volume, MANUAL_WAIT_S)
     if not volume:
         sys.exit("書き込みモードのキーボードが見つかりませんでした。")
