@@ -108,6 +108,9 @@ def describe(binding, behaviors):
             "TPC_CURSOR_DEC": "カーソル遅く", "TPC_CURSOR_INC": "カーソル速く",
             "TPC_SCROLL_DEC": "スクロール遅く", "TPC_SCROLL_INC": "スクロール速く",
             "TPC_RESET": "速さを初期値に",
+            "TPC_KB_DEC": "キーボード暗く", "TPC_KB_INC": "キーボード明るく",
+            "TPC_KB_TOG": "キーボード点灯/消灯", "TPC_PAD_DEC": "パッド暗く",
+            "TPC_PAD_INC": "パッド明るく", "TPC_PAD_TOG": "パッド点灯/消灯",
         }.get(args[0], args[0]), "system"
     if name in ("sys_reset", "bootloader"):
         return {"sys_reset": "リセット", "bootloader": "ブートローダ"}[name], "system"

@@ -103,12 +103,14 @@ DEFAULT（Mac 用。iPhone 層が未設定の間は iPhone でも同じ）:
 
 ## LED
 - `&rgb_ug` と `&bl` の名前と、実際に光るものは違う（dts の RGB と pwm0 は実在しないダミーで、独自ドライバが値だけ読む）。
-  - `&rgb_ug`（UPPER の C=暗く、B=オン/オフ、M=明るく）→ **キーボードのバックライト**（`keyboard_backlight.c`）。UPPER にいる間は明滅表示なので、変更は DEFAULT に戻ると見える。
-  - `&bl`（UPPER の V=暗く、N=明るく）→ **トラックパッドの LED**（`trackpad_led.c`）。
+  - ZMK の RGB underglow（UPPER の C=暗く、B=オン/オフ、M=明るく）→ **キーボードのバックライト**（`keyboard_backlight.c`）。UPPER にいる間は明滅表示なので、変更は DEFAULT に戻ると見える。
+  - ZMK の backlight（UPPER の V=暗く、N=明るく）→ **トラックパッドの LED**（`trackpad_led.c`）。PWM 1本の単色で、色は変えられない。
+  - UPPER の X = トラックパッド LED のオン/オフ。ZMK の backlight のオン/オフはアイドル時の自動消灯にも使われるので、別の値（settings の `tpc/pad_led`）で持つ。オフのときは Caps Lock や USB 接続中の点滅も含めて光らない。
+  - 6キーとも `&rgb_ug`/`&bl` ではなく `&tpc`（TPC_KB_*、TPC_PAD_*）を使う。押すたびに `keyboard 60 ` / `trackpad 60 ` を文字で入力するため（オフのときは `keyboard 60 off `）。初期値に戻すキーは不要とのこと。
 - キーボードのバックライトは現在のレイヤーも示す: DEFAULT=点灯、SYM=点滅、UPPER=ゆっくり明滅、MEDIA=速い点滅。IPHONE 層は DEFAULT と同じ扱いにしている（それ以外の層は消灯するため、レイヤーを足すときは `keyboard_backlight.c` も確認する）。
 
 ## 未決定・次にやること
-- `{` `}` の置き場所（UPPER で空いているのは Q(7)、Y(12)、A(17)、S(18)、D(19)、X(29)）。
+- `{` `}` の置き場所（UPPER で空いているのは Q(7)、Y(12)、A(17)、S(18)、D(19)）。
 - **iPhone 層（プロファイル0）の上部キー**。ユーザーの要望: iPhone ではカーソル移動を中心にし、Cmd/Option 系は割り当てない。過去に提示した案（未承認）: ○ ←、△ →、× ↑、□ ↓、肩L 行頭（`LG(LEFT)`）、肩R 行末（`LG(RIGHT)`）、トラックパッドはクリックのまま。
 - ブランチ `feature/profile-keymap` は CI のビルドに成功済み（2026-12-03、run 46934562547）。実機での動作確認と main へのマージはまだ。
 

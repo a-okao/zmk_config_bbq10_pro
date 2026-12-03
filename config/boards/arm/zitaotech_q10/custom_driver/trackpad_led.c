@@ -15,6 +15,7 @@
 #include <zmk/backlight.h>
 #include <zmk/activity.h>
 #include "trackpad_led.h"
+#include "trackpad_config.h"
 #include "a320.h"
 
 #define HID_INDICATORS_CAPS_LOCK (1 << 1)
@@ -64,6 +65,10 @@ static void set_led_brightness(uint8_t level) {
     if (!device_is_ready(led_dev)) {
         LOG_ERR("LED device not ready");
         return;
+    }
+    /* オフのときは、タッチ・Caps Lock・USB 接続のどの表示でも光らせない */
+    if (!tpc_pad_led_on()) {
+        level = 0;
     }
     for (int i = 0; i < INDICATOR_LED_NUM_LEDS; i++) {
         int err = led_set_brightness(led_dev, i, level);
@@ -211,6 +216,12 @@ static void polling_work_handler(struct k_work *work) {
 }
 
 uint8_t indicator_tp_get_last_valid_brightness(void) { return last_valid_brt; }
+
+void indicator_tp_refresh(void) {
+    /* オンにしたことが分かるよう、触っていなくても少しの間光らせる */
+    set_led_brightness(last_valid_brt);
+    k_work_reschedule(&auto_off_work, K_MSEC(AUTO_OFF_DELAY_MS));
+}
 
 static int indicator_tp_init(void) {
     if (!device_is_ready(led_dev)) {

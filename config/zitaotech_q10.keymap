@@ -23,12 +23,18 @@
 #define MEDIA 3
 #define IPHONE 4 // profile_layer.h の PROFILE_LAYER_LAYER と揃える
 
-// &tpc（トラックパッドの速さ調整）の引数。custom_driver/trackpad_config.h と値を揃える
+// &tpc（速さと LED の調整）の引数。KB=キーボードのバックライト、PAD=トラックパッドの LED。custom_driver/trackpad_config.h と値を揃える
 #define TPC_CURSOR_DEC 0
 #define TPC_CURSOR_INC 1
 #define TPC_SCROLL_DEC 2
 #define TPC_SCROLL_INC 3
 #define TPC_RESET 4
+#define TPC_KB_DEC 5
+#define TPC_KB_INC 6
+#define TPC_KB_TOG 7
+#define TPC_PAD_DEC 8
+#define TPC_PAD_INC 9
+#define TPC_PAD_TOG 10
 
 #define SL_TO(layer) &sl_to layer layer //tap -> sticky layer, double tap -> to layer
 
@@ -159,7 +165,7 @@
     &bt BT_SEL 0            &bt BT_SEL 1                             &td0                           &bt BT_SEL 2                     &bt BT_SEL 3
     &none        &kp LANG2  &kp LANG1   &sys_reset      &ext_power EP_TOG   &none            &kp LT           &kp GT           &kp PIPE         &kp KP_EQUAL
     &none        &none      &none       &kp CARET       &kp BSLH            &kp LEFT         &kp DOWN         &kp UP           &kp RIGHT        &kp BSPC
-    &sk LSHFT    &kp AMPS   &none       &rgb_ug RGB_BRD &bl BL_DEC          &rgb_ug RGB_TOG  &bl BL_INC       &rgb_ug RGB_BRI  &td_boot_out     &kp ENTER
+    &sk LSHFT    &kp AMPS   &tpc TPC_PAD_TOG &tpc TPC_KB_DEC &tpc TPC_PAD_DEC &tpc TPC_KB_TOG &tpc TPC_PAD_INC &tpc TPC_KB_INC &td_boot_out     &kp ENTER
     &sk LALT                &sk LCTRL                                       &kp  SPACE                        &to SYM                           &to DEFAULT
             >;
         };

@@ -1,5 +1,5 @@
 /*
- * &tpc behavior: トラックパッドのカーソル速度・スクロール速度をキーで調整する。
+ * &tpc behavior: カーソル・スクロールの速さと、LED の明るさをキーで調整する。
  *
  * 以前のカーソル速度はキーボードのバックライトの明るさに連動していて、
  * スクロール速度は固定だった（.conf の A320_TRACKPAD_* は定義だけで使われていない）。
@@ -17,11 +17,14 @@
 #include <zephyr/settings/settings.h>
 #include <drivers/behavior.h>
 
+#include <zmk/backlight.h>
 #include <zmk/behavior.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/keycode_state_changed.h>
+#include <zmk/rgb_underglow.h>
 
 #include "trackpad_config.h"
+#include "trackpad_led.h"
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
@@ -39,11 +42,16 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define SCROLL_MAX 400
 #define SCROLL_STEP 20
 
+/* trackpad_led.c はこれより暗く光らせないので、表示する値と実際の明るさが合うよう下限を揃える */
+#define PAD_LED_MIN 10
+
 static uint16_t cursor_pct = CURSOR_DEFAULT;
 static uint16_t scroll_pct = SCROLL_DEFAULT;
+static uint16_t pad_led_on = 1;
 
 uint16_t tpc_cursor_pct(void) { return cursor_pct; }
 uint16_t tpc_scroll_pct(void) { return scroll_pct; }
+bool tpc_pad_led_on(void) { return pad_led_on; }
 
 static uint16_t clamp_u16(int v, int lo, int hi) { return (uint16_t)CLAMP(v, lo, hi); }
 
@@ -52,6 +60,7 @@ static uint16_t clamp_u16(int v, int lo, int hi) { return (uint16_t)CLAMP(v, lo,
 static void tpc_save_work_handler(struct k_work *work) {
     settings_save_one("tpc/cursor", &cursor_pct, sizeof(cursor_pct));
     settings_save_one("tpc/scroll", &scroll_pct, sizeof(scroll_pct));
+    settings_save_one("tpc/pad_led", &pad_led_on, sizeof(pad_led_on));
 }
 
 static K_WORK_DELAYABLE_DEFINE(tpc_save_work, tpc_save_work_handler);
@@ -68,6 +77,8 @@ static int tpc_settings_set(const char *name, size_t len, settings_read_cb read_
         cursor_pct = clamp_u16(v, CURSOR_MIN, CURSOR_MAX);
     } else if (settings_name_steq(name, "scroll", NULL)) {
         scroll_pct = clamp_u16(v, SCROLL_MIN, SCROLL_MAX);
+    } else if (settings_name_steq(name, "pad_led", NULL)) {
+        pad_led_on = v ? 1 : 0;
     }
     return 0;
 }
@@ -95,8 +106,10 @@ static void tpc_schedule_save(void) {}
 
 #define SHOW_CURSOR BIT(0)
 #define SHOW_SCROLL BIT(1)
+#define SHOW_KB BIT(2)
+#define SHOW_PAD BIT(3)
 
-static char type_buf[40];
+static char type_buf[80];
 static uint8_t type_pos;
 static bool type_key_down;
 static uint8_t type_pending; /* まだ入力していない SHOW_* */
@@ -137,7 +150,18 @@ static void tpc_type_work_handler(struct k_work *work) {
             n += snprintf(type_buf + n, sizeof(type_buf) - n, "cursor %u ", cursor_pct);
         }
         if (show & SHOW_SCROLL) {
-            snprintf(type_buf + n, sizeof(type_buf) - n, "scroll %u ", scroll_pct);
+            n += snprintf(type_buf + n, sizeof(type_buf) - n, "scroll %u ", scroll_pct);
+        }
+        if (show & SHOW_KB) {
+            bool on = true;
+
+            zmk_rgb_underglow_get_state(&on);
+            n += snprintf(type_buf + n, sizeof(type_buf) - n, "keyboard %u %s",
+                          zmk_rgb_underglow_calc_brt(0).b, on ? "" : "off ");
+        }
+        if (show & SHOW_PAD) {
+            snprintf(type_buf + n, sizeof(type_buf) - n, "trackpad %u %s",
+                     MAX(zmk_backlight_calc_brt(0), PAD_LED_MIN), pad_led_on ? "" : "off ");
         }
     }
 
@@ -187,6 +211,31 @@ static int tpc_binding_pressed(struct zmk_behavior_binding *binding,
         scroll_pct = SCROLL_DEFAULT;
         show = SHOW_CURSOR | SHOW_SCROLL;
         break;
+    case TPC_KB_DEC:
+        zmk_rgb_underglow_change_brt(-1);
+        show = SHOW_KB;
+        break;
+    case TPC_KB_INC:
+        zmk_rgb_underglow_change_brt(1);
+        show = SHOW_KB;
+        break;
+    case TPC_KB_TOG:
+        zmk_rgb_underglow_toggle();
+        show = SHOW_KB;
+        break;
+    case TPC_PAD_DEC:
+        zmk_backlight_set_brt(MAX(zmk_backlight_calc_brt(-1), PAD_LED_MIN));
+        show = SHOW_PAD;
+        break;
+    case TPC_PAD_INC:
+        zmk_backlight_set_brt(zmk_backlight_calc_brt(1));
+        show = SHOW_PAD;
+        break;
+    case TPC_PAD_TOG:
+        pad_led_on = !pad_led_on;
+        indicator_tp_refresh();
+        show = SHOW_PAD;
+        break;
     default:
         return -ENOTSUP;
     }
@@ -211,6 +260,12 @@ static const struct behavior_parameter_value_metadata tpc_values[] = {
     {.display_name = "Scroll Slower", .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE, .value = TPC_SCROLL_DEC},
     {.display_name = "Scroll Faster", .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE, .value = TPC_SCROLL_INC},
     {.display_name = "Reset Speeds", .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE, .value = TPC_RESET},
+    {.display_name = "Keyboard Light Dimmer", .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE, .value = TPC_KB_DEC},
+    {.display_name = "Keyboard Light Brighter", .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE, .value = TPC_KB_INC},
+    {.display_name = "Keyboard Light On/Off", .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE, .value = TPC_KB_TOG},
+    {.display_name = "Trackpad LED Dimmer", .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE, .value = TPC_PAD_DEC},
+    {.display_name = "Trackpad LED Brighter", .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE, .value = TPC_PAD_INC},
+    {.display_name = "Trackpad LED On/Off", .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE, .value = TPC_PAD_TOG},
 };
 
 static const struct behavior_parameter_metadata_set tpc_metadata_set = {
