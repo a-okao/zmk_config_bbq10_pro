@@ -30,12 +30,12 @@ static const struct device *const indiled_dev = DEVICE_DT_GET(DT_CHOSEN(zmk_keyb
 #define INDICATOR_LED_NUM_LEDS (DT_NUM_CHILD(DT_CHOSEN(zmk_keyboard_backlight)))
 
 /*
- * レイヤー1〜3にいる間は、2秒ごとにレイヤー番号と同じ回数だけ光らせる。
- * 2秒見れば、今どのレイヤーにいるか分かるようにするため。
+ * レイヤー1〜3にいる間は、1秒ごとにレイヤー番号と同じ回数だけ光らせる。
+ * 少し見れば、今どのレイヤーにいるか分かるようにするため（2秒周期では、レイヤー1の点滅が少なすぎた）。
  */
 #define BLINK_LAYER_MAX 3
-#define BLINK_SLOT_MS 200
-#define BLINK_SLOTS 10 /* 200ms × 10 = 2秒 */
+#define BLINK_SLOT_MS 100
+#define BLINK_SLOTS 10 /* 100ms × 10 = 1秒 */
 
 /* バックライトが消灯中でもレイヤーが分かるよう、点滅はこれより暗くしない */
 #define BLINK_BRT_MIN 10
