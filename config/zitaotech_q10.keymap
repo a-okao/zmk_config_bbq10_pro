@@ -163,14 +163,15 @@
             bindings = <
                  &msc SCRL_UP                                                                                       &msc SCRL_DOWN
     &bt BT_SEL 0            &bt BT_SEL 1                             &td0                           &bt BT_SEL 2                     &bt BT_SEL 3
-    &none        &kp LANG2  &kp LANG1   &sys_reset      &ext_power EP_TOG   &none            &kp LT           &kp GT           &kp PIPE         &kp KP_EQUAL
+    &kp GRAVE    &kp LANG2  &kp LANG1   &sys_reset      &ext_power EP_TOG   &none            &none            &none            &kp PIPE         &kp KP_EQUAL
     &none        &none      &none       &kp CARET       &kp BSLH            &kp LEFT         &kp DOWN         &kp UP           &kp RIGHT        &kp BSPC
-    &sk LSHFT    &kp AMPS   &tpc TPC_PAD_TOG &tpc TPC_KB_DEC &tpc TPC_PAD_DEC &tpc TPC_KB_TOG &tpc TPC_PAD_INC &tpc TPC_KB_INC &td_boot_out     &kp ENTER
+    &sk LSHFT    &kp AMPS   &none       &none           &kp LBRC            &kp RBRC         &kp LT           &kp GT           &td_boot_out     &kp ENTER
     &sk LALT                &sk LCTRL                                       &kp  SPACE                        &to SYM                           &to DEFAULT
             >;
         };
 
         // 設定用（SYM の Lの下を2回押しで入る）。A/S=カーソル 遅く/速く、D/F=スクロール 遅く/速く、G=両方を初期値に戻す
+        // その下の段: Aの下/Z/X=キーボードのバックライト 暗く/点灯・消灯/明るく、C/V/B=トラックパッドの LED（同じ順）
         media_layer {
 
             bindings = <
@@ -178,7 +179,7 @@
     &none                  &none                               &none                         &none                            &none
     &none        &none     &none       &none      &none        &none         &none           &none           &none            &none
     &tpc TPC_CURSOR_DEC &tpc TPC_CURSOR_INC &tpc TPC_SCROLL_DEC &tpc TPC_SCROLL_INC &tpc TPC_RESET &none &none   &none           &none            &none
-    &none        &none     &none       &none      &none        &none         &none           &none           &to DEFAULT      &none
+    &tpc TPC_KB_DEC &tpc TPC_KB_TOG &tpc TPC_KB_INC &tpc TPC_PAD_DEC &tpc TPC_PAD_TOG &tpc TPC_PAD_INC &none &none &to DEFAULT      &none
     &none                  &none                               &none                         &to DEFAULT                      &to DEFAULT
             >;
         };

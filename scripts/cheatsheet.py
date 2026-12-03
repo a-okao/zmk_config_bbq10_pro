@@ -40,7 +40,7 @@ KEY_LABELS = {
     "RPAR": ")", "LBRC": "{", "RBRC": "}", "LT": "<", "GT": ">", "PIPE": "|",
     "BSLH": "\\", "AMPS": "&", "CARET": "^", "DLLR": "$", "KP_EQUAL": "=",
     "C_VOL_UP": "Vol+", "C_VOL_DN": "Vol−", "C_MUTE": "Mute", "C_AC_SEARCH": "検索",
-    "PSCRN": "PrtSc", "K_BACK": "Back", "LANG1": "かな", "LANG2": "英数",
+    "PSCRN": "PrtSc", "K_BACK": "Back", "GRAVE": "`", "LANG1": "かな", "LANG2": "英数",
     "LCLK": "左クリック", "RCLK": "右クリック", "MCLK": "中クリック",
     "SCRL_UP": "スクロール↑", "SCRL_DOWN": "スクロール↓",
 }
