@@ -21,12 +21,12 @@
 #include <zmk/events/layer_state_changed.h>
 #include <zmk/keymap.h>
 
+#include "profile_layer.h"
+
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 /* iPhone をつないでいる BLE プロファイル番号（BT_SEL 0） */
 #define PROFILE_LAYER_BLE_PROFILE 0
-/* keymap 内の iphone_layer の位置。keymap の #define IPHONE と揃えること */
-#define PROFILE_LAYER_LAYER 4
 
 static void profile_layer_update(struct k_work *work) {
     struct zmk_endpoint_instance ep = zmk_endpoints_selected();

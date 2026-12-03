@@ -16,6 +16,8 @@
 #include <zmk/keymap.h>
 #include <zmk/events/activity_state_changed.h>
 
+#include "profile_layer.h"
+
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 BUILD_ASSERT(DT_HAS_CHOSEN(zmk_keyboard_backlight),
@@ -104,6 +106,10 @@ static void cycle_work_handler(struct k_work *work) {
 static void polling_work_handler(struct k_work *work) {
     bool active = (zmk_activity_get_state() == ZMK_ACTIVITY_ACTIVE);
     int current_layer = zmk_keymap_highest_layer_active();
+    /* iPhone 用の層は DEFAULT に重なるだけなので、DEFAULT と同じ光り方にする（しないと消灯する） */
+    if (current_layer == PROFILE_LAYER_LAYER) {
+        current_layer = 0;
+    }
     struct zmk_led_hsb ug = zmk_rgb_underglow_calc_brt(0);
     uint8_t ug_brt = ug.b;
     bool rgb_on = true;

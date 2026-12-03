@@ -21,7 +21,7 @@
 #define SYM 1
 #define UPPER 2
 #define MEDIA 3
-#define IPHONE 4 // profile_layer.c の PROFILE_LAYER_LAYER と揃える
+#define IPHONE 4 // profile_layer.h の PROFILE_LAYER_LAYER と揃える
 
 // &tpc（トラックパッドの速さ調整）の引数。custom_driver/trackpad_config.h と値を揃える
 #define TPC_CURSOR_DEC 0

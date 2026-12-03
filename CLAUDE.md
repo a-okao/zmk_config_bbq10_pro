@@ -45,7 +45,7 @@
   - `zmk_endpoint_changed` と `zmk_layer_state_changed` を受けて判定する。判定は再帰を避けるため k_work で遅延実行する。起動から2秒後にも一度判定する。
   - USB 接続中は対象外（Mac 扱い）。
   - `&to DEFAULT` で戻ったときにも自動で層が復帰するので、keymap 側に専用の behavior は不要。
-  - **keymap の `#define IPHONE 4` と C の `PROFILE_LAYER_LAYER` は必ず揃える。** レイヤーを追加・並べ替えるときは両方を直す。
+  - **keymap の `#define IPHONE 4` と `profile_layer.h` の `PROFILE_LAYER_LAYER` は必ず揃える。** レイヤーを追加・並べ替えるときは両方を直す。
 - `iphone_layer` で `&trans` にしたキーは DEFAULT（Mac 用）と同じになる。iPhone 用の割り当ては上部7キーだけを書き換える方針。
 
 ## 決定済みの割り当て（2026-12-03）
@@ -92,7 +92,7 @@ DEFAULT（Mac 用。iPhone 層が未設定の間は iPhone でも同じ）:
   - `PRECISION_POSITION`(37、Zの下): 押している間はカーソル速度が半分になる（上流の機能。元は Ctrl の長押しで使われていた）。ユーザーの希望で位置37のまま。今は Option のキー。
   - `SCROLL_POSITION`(0、左ショルダー): 押している間はパッドで縦横スクロールになる（2026-12-03 に追加）。スクロール量は 移動量 × スクロール倍率 ÷ (`SCROLL_DIVISOR`(16) × 100) で、端数は持ち越す。縦横とも向きは実機で確認済み。
 - **速さの調整（2026-12-03 に追加。`custom_driver/trackpad_config.c/.h`、binding は `dts/bindings/zmk,behavior-trackpad-config.yaml`）**:
-  - 変更前の実情: カーソル速度は**キーボードのバックライトの明るさに連動**していた（1.5 × (0.4 + 0.01 × トラックパッド LED の明るさ)。LED の明るさはバックライトに追従する）。スクロール速度は固定。`.conf` の `CONFIG_A320_TRACKPAD_SCROLL_INTERVAL` と `SPEEDMULTIPLIER_*` は Kconfig に定義はあるが、ドライバでは使われていない。A320 のハードウェア解像度（DPI）は設定していない。
+  - 変更前の実情: カーソル速度は**トラックパッド LED の明るさ（UPPER の V/N で変わる）に連動**していた（1.5 × (0.4 + 0.01 × 明るさ)）。スクロール速度は固定。`.conf` の `CONFIG_A320_TRACKPAD_SCROLL_INTERVAL` と `SPEEDMULTIPLIER_*` は Kconfig に定義はあるが、ドライバでは使われていない。A320 のハードウェア解像度（DPI）は設定していない。
   - 今の仕組み: `&tpc` behavior（引数は TPC_CURSOR_DEC/INC、TPC_SCROLL_DEC/INC、TPC_RESET。keymap の #define と .h の値を揃える）。カーソル倍率は初期値 210%（変更前のバックライト最大時と同じ速さ）、範囲 40–500、20 刻み。スクロール倍率は初期値 100%、範囲 20–400、20 刻み。バックライトとの連動はなくした。
   - 値は Zephyr settings の `tpc/cursor` と `tpc/scroll` に保存する（`CONFIG_ZMK_SETTINGS_SAVE_DEBOUNCE` ms 後）。電源を切っても残る。settings_reset で消える。
   - カーソルの端数も持ち越す（指を離したらリセット）。
@@ -100,6 +100,12 @@ DEFAULT（Mac 用。iPhone 層が未設定の間は iPhone でも同じ）:
   - キーは MEDIA レイヤーに置いた（頻繁に使わないので、空いているレイヤーにまとめた）。
   - Caps Lock が点いている間は、パッドが縦スクロールになる（上流の機能。端数は持ち越さない）。
 - SYM の肩は L=音量を下げる、R=音量を上げる（ユーザーの希望で左右を入れ替えた）。UPPER の肩L（スクロール↑）は据え置き。どちらのレイヤーでも、肩L を押している間はスクロールモードにもなる。
+
+## LED
+- `&rgb_ug` と `&bl` の名前と、実際に光るものは違う（dts の RGB と pwm0 は実在しないダミーで、独自ドライバが値だけ読む）。
+  - `&rgb_ug`（UPPER の C=暗く、B=オン/オフ、M=明るく）→ **キーボードのバックライト**（`keyboard_backlight.c`）。UPPER にいる間は明滅表示なので、変更は DEFAULT に戻ると見える。
+  - `&bl`（UPPER の V=暗く、N=明るく）→ **トラックパッドの LED**（`trackpad_led.c`）。
+- キーボードのバックライトは現在のレイヤーも示す: DEFAULT=点灯、SYM=点滅、UPPER=ゆっくり明滅、MEDIA=速い点滅。IPHONE 層は DEFAULT と同じ扱いにしている（それ以外の層は消灯するため、レイヤーを足すときは `keyboard_backlight.c` も確認する）。
 
 ## 未決定・次にやること
 - `{` `}` の置き場所（UPPER で空いているのは Q(7)、Y(12)、A(17)、S(18)、D(19)、X(29)）。
