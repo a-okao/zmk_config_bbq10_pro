@@ -37,7 +37,7 @@ static const struct device *const indiled_dev = DEVICE_DT_GET(DT_CHOSEN(zmk_keyb
 #define BLINK_SLOT_MS 100
 #define BLINK_SLOTS 10 /* 100ms × 10 = 1秒 */
 
-/* バックライトが消灯中でもレイヤーが分かるよう、点滅はこれより暗くしない */
+/* 明るさの設定が 0 でもレイヤーが分かるよう、点滅はこれより暗くしない */
 #define BLINK_BRT_MIN 10
 
 static bool prev_active = false;
@@ -60,14 +60,13 @@ static void set_led_brightness(uint8_t level) {
     }
 }
 
-/* 設定されているバックライトの明るさ。消灯中は 0 */
-static uint8_t configured_brightness(void) {
+/* 設定されているバックライトの明るさ（点灯/消灯とは関係なく、最後に設定した値） */
+static uint8_t configured_brightness(void) { return zmk_rgb_underglow_calc_brt(0).b; }
+
+static bool backlight_on(void) {
     bool on = true;
 
-    if (zmk_rgb_underglow_get_state(&on) < 0) {
-        on = true;
-    }
-    return on ? zmk_rgb_underglow_calc_brt(0).b : 0;
+    return zmk_rgb_underglow_get_state(&on) < 0 || on;
 }
 
 static void blink_work_handler(struct k_work *work) {
@@ -75,7 +74,10 @@ static void blink_work_handler(struct k_work *work) {
         return;
     }
 
-    /* 偶数番目の枠で光る。明るさは毎回読み直し、点滅中の設定変更をすぐ反映する */
+    /*
+     * 偶数番目の枠で光る。明るさは毎回読み直し、点滅中の設定変更をすぐ反映する。
+     * 消灯の設定は電池を節約するためのもので、短い点滅には適用しない。
+     */
     bool lit = blink_slot % 2 == 0 && blink_slot / 2 < prev_layer;
 
     set_led_brightness(lit ? MAX(configured_brightness(), BLINK_BRT_MIN) : 0);
@@ -98,7 +100,7 @@ static void polling_work_handler(struct k_work *work) {
         k_work_cancel_delayable(&blink_work);
 
         if (current_layer == 0) {
-            set_led_brightness(active ? configured_brightness() : 0);
+            set_led_brightness(active && backlight_on() ? configured_brightness() : 0);
         } else if (current_layer <= BLINK_LAYER_MAX) {
             blink_slot = 0;
             k_work_reschedule(&blink_work, K_NO_WAIT);
