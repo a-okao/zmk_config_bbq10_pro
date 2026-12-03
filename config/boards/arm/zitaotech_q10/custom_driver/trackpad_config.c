@@ -9,6 +9,8 @@
 
 #define DT_DRV_COMPAT zmk_behavior_trackpad_config
 
+#include <stdio.h>
+
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/logging/log.h>
@@ -16,6 +18,8 @@
 #include <drivers/behavior.h>
 
 #include <zmk/behavior.h>
+#include <zmk/event_manager.h>
+#include <zmk/events/keycode_state_changed.h>
 
 #include "trackpad_config.h"
 
@@ -80,24 +84,108 @@ static void tpc_schedule_save(void) {}
 
 #if DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT)
 
+/*
+ * 画面のないキーボードで今の値を確かめられるよう、変更のたびに「cursor 230 」のような文字を入力する。
+ * 日本語入力中だと変換途中の文字になるので、先に英数キー(LANG2)を送る。
+ * Enter は、チャットなどで誤送信になるので送らない。
+ */
+#define TYPE_INTERVAL_MS 15
+#define TYPE_LANG_WAIT_MS 100 /* 入力モードが切り替わるのを待つ時間 */
+#define TYPE_LANG2 '\x01'
+
+#define SHOW_CURSOR BIT(0)
+#define SHOW_SCROLL BIT(1)
+
+static char type_buf[40];
+static uint8_t type_pos;
+static bool type_key_down;
+static uint8_t type_pending; /* まだ入力していない SHOW_* */
+
+static uint32_t type_usage(char c) {
+    if (c >= 'a' && c <= 'z') {
+        return HID_USAGE_KEY_KEYBOARD_A + (c - 'a');
+    }
+    if (c >= '1' && c <= '9') {
+        return HID_USAGE_KEY_KEYBOARD_1_AND_EXCLAMATION + (c - '1');
+    }
+    if (c == '0') {
+        return HID_USAGE_KEY_KEYBOARD_0_AND_RIGHT_PARENTHESIS;
+    }
+    if (c == TYPE_LANG2) {
+        return HID_USAGE_KEY_KEYBOARD_LANG2;
+    }
+    return HID_USAGE_KEY_KEYBOARD_SPACEBAR;
+}
+
+static void tpc_type_work_handler(struct k_work *work) {
+    struct k_work_delayable *dwork = k_work_delayable_from_work(work);
+
+    if (type_buf[type_pos] == '\0') {
+        /* 入力中にキーが押されていたら、最新の値で続けて入力する */
+        uint8_t show = type_pending;
+        int n = 0;
+
+        type_pending = 0;
+        type_pos = 0;
+        type_buf[0] = '\0';
+        if (!show) {
+            return;
+        }
+
+        n += snprintf(type_buf + n, sizeof(type_buf) - n, "%c", TYPE_LANG2);
+        if (show & SHOW_CURSOR) {
+            n += snprintf(type_buf + n, sizeof(type_buf) - n, "cursor %u ", cursor_pct);
+        }
+        if (show & SHOW_SCROLL) {
+            snprintf(type_buf + n, sizeof(type_buf) - n, "scroll %u ", scroll_pct);
+        }
+    }
+
+    char c = type_buf[type_pos];
+
+    type_key_down = !type_key_down;
+    raise_zmk_keycode_state_changed_from_encoded(ZMK_HID_USAGE(HID_USAGE_KEY, type_usage(c)),
+                                                 type_key_down, k_uptime_get());
+    if (!type_key_down) {
+        type_pos++;
+    }
+
+    k_work_schedule(dwork, K_MSEC(!type_key_down && c == TYPE_LANG2 ? TYPE_LANG_WAIT_MS
+                                                                    : TYPE_INTERVAL_MS));
+}
+
+static K_WORK_DELAYABLE_DEFINE(tpc_type_work, tpc_type_work_handler);
+
+static void tpc_show(uint8_t what) {
+    type_pending |= what;
+    k_work_schedule(&tpc_type_work, K_NO_WAIT); /* 入力中なら何もしない（予約済みのまま） */
+}
+
 static int tpc_binding_pressed(struct zmk_behavior_binding *binding,
                                struct zmk_behavior_binding_event event) {
+    uint8_t show;
+
     switch (binding->param1) {
     case TPC_CURSOR_DEC:
         cursor_pct = clamp_u16(cursor_pct - CURSOR_STEP, CURSOR_MIN, CURSOR_MAX);
+        show = SHOW_CURSOR;
         break;
     case TPC_CURSOR_INC:
         cursor_pct = clamp_u16(cursor_pct + CURSOR_STEP, CURSOR_MIN, CURSOR_MAX);
+        show = SHOW_CURSOR;
         break;
     case TPC_SCROLL_DEC:
         scroll_pct = clamp_u16(scroll_pct - SCROLL_STEP, SCROLL_MIN, SCROLL_MAX);
+        show = SHOW_SCROLL;
         break;
     case TPC_SCROLL_INC:
         scroll_pct = clamp_u16(scroll_pct + SCROLL_STEP, SCROLL_MIN, SCROLL_MAX);
+        show = SHOW_SCROLL;
         break;
     case TPC_RESET:
         cursor_pct = CURSOR_DEFAULT;
         scroll_pct = SCROLL_DEFAULT;
+        show = SHOW_CURSOR | SHOW_SCROLL;
         break;
     default:
         return -ENOTSUP;
@@ -105,6 +193,7 @@ static int tpc_binding_pressed(struct zmk_behavior_binding *binding,
 
     LOG_DBG("trackpad cursor %d%% scroll %d%%", cursor_pct, scroll_pct);
     tpc_schedule_save();
+    tpc_show(show);
     return ZMK_BEHAVIOR_OPAQUE;
 }
 
