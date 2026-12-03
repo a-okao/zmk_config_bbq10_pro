@@ -21,6 +21,7 @@
 - 左ショルダーを押している間は、パッドでスクロールする。
 - Lの下は伸ばし棒（-）。$ は SYM の Lの下にある（2回押しは MEDIA へ）。
 - SYM の Pの下は ⌫（DEFAULT と同じ）。
+- SYM の肩は L = 音量を下げる、R = 音量を上げる。
 - Esc は SYM の ○。Caps Lock は削除した。
 - UPPER の HJKL は ← ↓ ↑ →。& は UPPER の Z、^ は UPPER の F に移した。
 - 日英切替: UPPER の W = 英数、E = かな
