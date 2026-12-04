@@ -196,7 +196,7 @@
 
             bindings = <
                  &trans                                                                                       &trans
-    &trans                 &trans                              &trans                        &trans                           &trans
+    &kp CLCK               &kp LEFT                            &trans                        &kp RIGHT                        &kp LG(SPACE)
     &trans       &trans    &trans      &trans     &trans       &trans        &trans          &trans          &trans           &trans
     &trans       &trans    &trans      &trans     &trans       &trans        &trans          &trans          &trans           &trans
     &trans       &trans    &trans      &trans     &trans       &trans        &trans          &trans          &trans           &trans
